@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f4f7f6; padding: 20px; }
+        .container { max-width: 1000px; margin: auto; }
+        h1 { color: #333; text-align: center; }
+        .card-container { display: flex; justify-content: space-around; margin-bottom: 30px; }
+        .card { background-color: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); text-align: center; min-width: 200px; }
+        .card h2 { margin: 0 0 10px 0; color: #555; font-size: 16px; }
+        .card p { font-size: 28px; font-weight: bold; color: #007bff; }
+        #salesChart { background-color: #fff; padding: 15px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 Simple Admin Dashboard</h1>
+        
+        <div class="card-container">
+            <div class="card">
+                <h2>Total Users</h2>
+                <p id="totalUsers">Loading...</p>
+            </div>
+            <div class="card">
+                <h2>Active Sessions</h2>
+                <p id="activeSessions">Loading...</p>
+            </div>
+        </div>
+
+        <div id="salesChartContainer">
+            <h2>Revenue Last 6 Months</h2>
+            <canvas id="salesChart"></canvas>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE_URL = 'http://localhost:3000/api';
+
+        // --- 1. Fetch Summary Data ---
+        async function fetchSummaryData() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/summary`);
+                const data = await response.json();
+
+                document.getElementById('totalUsers').textContent = data.users.toLocaleString();
+                document.getElementById('activeSessions').textContent = data.sessions.toLocaleString();
+            } catch (error) {
+                console.error("Error fetching summary data:", error);
+                document.getElementById('totalUsers').textContent = 'Error';
+                document.getElementById('activeSessions').textContent = 'Error';
+            }
+        }
+
+        // --- 2. Fetch Chart Data and Render Chart ---
+        async function fetchChartData() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/sales-chart`);
+                const rawData = await response.json();
+
+                // Process data for Chart.js
+                const labels = rawData.map(item => item.month);
+                const revenues = rawData.map(item => item.revenue);
+
+                renderSalesChart(labels, revenues);
+
+            } catch (error) {
+                console.error("Error fetching chart data:", error);
+            }
+        }
+
+        function renderSalesChart(labels, data) {
+            const ctx = document.getElementById('salesChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'bar', // Can be 'line', 'pie', etc.
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Monthly Revenue ($)',
+                        data: data,
+                        backgroundColor: 'rgba(0, 123, 255, 0.6)',
+                        borderColor: 'rgba(0, 123, 255, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Revenue'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // --- Run on Load ---
+        document.addEventListener('DOMContentLoaded', () => {
+            fetchSummaryData();
+            fetchChartData();
+        });
+
+    </script>
+</body>
+</html>

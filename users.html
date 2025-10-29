@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>User Management | Admin Dashboard</title>
+    <style>
+        /* Common Layout Styles */
+        body { font-family: Arial, sans-serif; display: flex; margin: 0; background-color: #f4f7f6; }
+        .sidebar { width: 200px; background-color: #333; color: white; height: 100vh; padding-top: 20px; }
+        .sidebar a { display: block; padding: 10px 15px; text-decoration: none; color: white; }
+        .sidebar a:hover { background-color: #575757; }
+        .sidebar .active { background-color: #007bff; }
+        .content { flex-grow: 1; padding: 20px; }
+        h1 { color: #333; }
+        /* Table Styling */
+        table { width: 100%; border-collapse: collapse; background-color: white; margin-top: 20px; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background-color: #f2f2f2; }
+        /* Add User Form Styling */
+        .add-user-form { background-color: #fff; padding: 15px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        .add-user-form input, .add-user-form select, .add-user-form button { margin-right: 10px; padding: 8px; border-radius: 4px; border: 1px solid #ccc; }
+        .add-user-form button { background-color: #28a745; color: white; cursor: pointer; border: none; }
+        #formMessage { margin-top: 5px; font-size: 0.9em; }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <h2>Admin Panel</h2>
+        <a href="dashboard.html">Dashboard Overview</a>
+        <a href="users.html" class="active">User Management</a>
+        <a href="reports.html">Reports</a>
+        <a href="settings.html">Settings</a>
+        <a href="login.html" onclick="logout()">Logout</a>
+    </div>
+
+    <div class="content">
+        <h1>👥 User Management</h1>
+        
+        <div class="add-user-form">
+            <h2>Add New User</h2>
+            <form id="addUserForm">
+                <input type="text" id="name" placeholder="Name" required>
+                <input type="email" id="email" placeholder="Email" required>
+                <select id="role">
+                    <option value="Viewer">Viewer</option>
+                    <option value="Editor">Editor</option>
+                    <option value="Admin">Admin</option>
+                </select>
+                <button type="submit">Add User</button>
+                <p id="formMessage"></p>
+            </form>
+        </div>
+
+        <p>Current list of users in the system:</p>
+        
+        <table id="userTable">
+            <thead>
+                <tr><th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+                </tbody>
+        </table>
+    </div>
+
+    <script>
+        const API_BASE_URL = 'http://localhost:3000/api';
+        
+        function logout() {
+            localStorage.removeItem('authToken');
+            window.location.href = 'login.html';
+        }
+
+        // --- POST: Add User Logic ---
+        document.getElementById('addUserForm').addEventListener('submit', async function(event) {
+            event.preventDefault();
+            
+            const name = document.getElementById('name').value;
+            const email = document.getElementById('email').value;
+            const role = document.getElementById('role').value;
+            const formMessage = document.getElementById('formMessage');
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/users`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, email, role, status: 'Active' })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    formMessage.textContent = `Success! User ${result.user.name} added.`;
+                    formMessage.style.color = 'green';
+                    fetchUsers(); // Refresh the table
+                    document.getElementById('addUserForm').reset();
+                } else {
+                    formMessage.textContent = 'Error adding user: ' + result.message;
+                    formMessage.style.color = 'red';
+                }
+            } catch (error) {
+                formMessage.textContent = 'Connection error. Could not add user.';
+                formMessage.style.color = 'red';
+            }
+        });
+
+        // --- GET: Fetch and Display Users (Updated for link) ---
+        async function fetchUsers() {
+            const tableBody = document.querySelector('#userTable tbody');
+            tableBody.innerHTML = ''; 
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/users`);
+                const users = await response.json();
+                
+                users.forEach(user => {
+                    const row = tableBody.insertRow();
+                    row.insertCell().textContent = user.id;
+                    row.insertCell().textContent = user.name;
+                    row.insertCell().textContent = user.email;
+                    row.insertCell().textContent = user.role;
+                    row.insertCell().textContent = user.status;
+                    
+                    const actionCell = row.insertCell();
+                    const profileLink = document.createElement('a');
+                    profileLink.href = `user_profile.html?id=${user.id}`;
+                    profileLink.textContent = 'View Profile';
+                    actionCell.appendChild(profileLink);
+                });
+
+            } catch (error) {
+                document.querySelector('.content').innerHTML = '<h1>Error</h1><p>Could not load user data. Check API server.</p>';
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', fetchUsers);
+    </script>
+</body>
+</html>
